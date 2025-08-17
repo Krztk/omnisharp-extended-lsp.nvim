@@ -52,6 +52,80 @@ M.telescope_list_or_jump = function(title, params, locations, lsp_client, opts)
   end
 end
 
+M.snacks_picker_list_or_jump = function(title, params, locations, lsp_client, opts)
+  local snack_picker_exists, snacks_picker = pcall(require, "snacks.picker")
+  if not snack_picker_exists then
+    print("snacks.picker is required for this action.")
+    return
+  end
+
+  opts = opts or {}
+
+  if #locations == 0 then
+    vim.notify("No locations found")
+  elseif #locations == 1 and opts.jump_type ~= "never" then
+    local current_uri = params.fileName
+    local target_uri = locations[1].uri or locations[1].targetUri
+    if current_uri ~= string.gsub(target_uri, "file://", "") then
+      if opts.jump_type == "tab" then
+        vim.cmd("tabedit")
+      elseif opts.jump_type == "split" then
+        vim.cmd("new")
+      elseif opts.jump_type == "vsplit" then
+        vim.cmd("vnew")
+      end
+    end
+
+    if vim.lsp.util.show_document ~= nil then
+      vim.lsp.util.show_document(locations[1], lsp_client.offset_encoding, { reuse_win = opts.reuse_win })
+    else
+      vim.lsp.util.jump_to_location(locations[1], lsp_client.offset_encoding, opts.reuse_win)
+    end
+  else
+    local items = vim.lsp.util.locations_to_items(locations, lsp_client.offset_encoding)
+    local finder_files = {}
+
+    for i, item in pairs(items) do
+      local picker_item = vim.tbl_extend("force", item, {
+        location_data = locations[i],
+        file = item.filename,
+        bufnr = item.bufnr,
+        item = item,
+      })
+      finder_files[#finder_files + 1] = picker_item
+    end
+
+    local completed = false
+    snacks_picker.pick({
+      source = "select",
+      items = finder_files,
+      format = "file",
+      actions = {
+        confirm = function(picker, item)
+          if completed then
+            return
+          end
+          completed = true
+          picker:close()
+          vim.schedule(function()
+            if item ~= nil then
+              if vim.lsp.util.show_document ~= nil then
+                vim.lsp.util.show_document(
+                  item.location_data,
+                  lsp_client.offset_encoding,
+                  { reuse_win = opts.reuse_win }
+                )
+              else
+                vim.lsp.util.jump_to_location(item.location_data, lsp_client.offset_encoding, opts.reuse_win)
+              end
+            end
+          end)
+        end,
+      },
+    })
+  end
+end
+
 M.qflist_list = function(locations, lsp_client)
   if #locations > 0 then
     utils.set_qflist_locations(locations, lsp_client.offset_encoding)

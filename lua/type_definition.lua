@@ -133,6 +133,7 @@ local gLsp = Command:new({
   omnisharp_result_to_locations = gototypedefinition_to_locations,
   location_callback = loc_utils.qflist_list_or_jump,
   telescope_location_callback = loc_utils.telescope_list_or_jump,
+  snacks_picker_location_callback = loc_utils.snacks_picker_list_or_jump,
 })
 
 return {
@@ -144,5 +145,8 @@ return {
   end,
   telescope_command = function(opts)
     gLsp:telescope_cmd(opts)
+  end,
+  snacks_picker_command = function(opts)
+    gLsp:snacks_picker_cmd(opts)
   end,
 }

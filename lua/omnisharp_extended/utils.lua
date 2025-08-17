@@ -63,7 +63,7 @@ U.file_exists = function(name)
 end
 
 U.get_omnisharp_client = function()
-  local clients = nil;
+  local clients = nil
   if vim.lsp.get_clients ~= nil then
     clients = vim.lsp.get_clients({ buffer = 0 })
   else

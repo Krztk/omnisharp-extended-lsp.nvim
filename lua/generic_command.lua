@@ -18,6 +18,7 @@ local Command = {
   omnisharp_result_to_locations = function(err, result, ctx, config) end,
   location_callback = function(locations, lsp_client) end,
   telescope_location_callback = function(title, params, locations, lsp_client, opts) end,
+  snacks_picker_location_callback = function(title, params, locations, lsp_client, opts) end,
 }
 
 function Command:new(o)
@@ -69,6 +70,27 @@ function Command:telescope_cmd(opts)
     -- closure with passed in telescope options
     local handler = function(err, result, ctx, config)
       self:telescope_cmd_handler(err, result, ctx, config, opts)
+    end
+    client.request(self.omnisharp_cmd_name, o_utils.cmd_params(client, opts), handler)
+  end
+end
+
+function Command:snacks_picker_cmd_handler(err, result, ctx, config, opts)
+  local lsp_client = vim.lsp.get_client_by_id(ctx.client_id)
+  local locations = self.omnisharp_result_to_locations(err, result, ctx, config)
+  self.snacks_picker_location_callback(self.title, ctx.params, locations, lsp_client, opts)
+end
+
+function Command:snacks_picker_cmd(opts)
+  local snacks_picker_exists = pcall(require, "snacks.picker")
+  if not snacks_picker_exists then
+    error("Snacks.picker is not available, this function only works with Snacks.picker.")
+  end
+  local client = utils.get_omnisharp_client()
+  if client then
+    -- closure with passed in picker options
+    local handler = function(err, result, ctx, config)
+      self:snacks_picker_cmd_handler(err, result, ctx, config, opts)
     end
     client.request(self.omnisharp_cmd_name, o_utils.cmd_params(client, opts), handler)
   end
